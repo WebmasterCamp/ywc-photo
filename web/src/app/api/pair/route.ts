@@ -10,11 +10,14 @@ type Side = FaceBox & { person_id: number; person: string | null; photos: number
 
 const validVoter = (v: unknown): v is string => typeof v === "string" && /^[\w-]{8,64}$/.test(v);
 
-export async function GET(req: Request) {
-  const voter = new URL(req.url).searchParams.get("voter");
-  if (!validVoter(voter)) return Response.json({ error: "bad voter" }, { status: 400 });
+// Comparing every group with every other is ~46k pairs (~1s of DB time). Cache the candidate list per
+// server instance for a minute; the per-visitor "already voted" filter stays live.
+const CACHE_MS = 60_000;
+let candidates: { at: number; pairs: [number, number][] } | null = null;
 
-  const [pair] = await sql<{ a: number; b: number }[]>`
+async function candidatePairs() {
+  if (candidates && Date.now() - candidates.at < CACHE_MS) return candidates.pairs;
+  const rows = await sql<{ a: number; b: number }[]>`
     with c as (
       select person_id as id, avg(embedding) as e from photo.faces where person_id is not null and frontal group by 1
     ), p as (
@@ -22,21 +25,36 @@ export async function GET(req: Request) {
     )
     select a, b from p
     where sim between ${LO} and ${HI}
-      and not exists (select 1 from photo.pair_decisions d where d.a = p.a and d.b = p.b)
-      and not exists (select 1 from photo.pair_votes v where v.a = p.a and v.b = p.b and v.voter = ${voter})
-    order by random()
-    limit 1`;
-  if (!pair) return Response.json({ pair: null }, { headers: { "cache-control": "no-store" } });
+      and not exists (select 1 from photo.pair_decisions d where d.a = p.a and d.b = p.b)`;
+  candidates = { at: Date.now(), pairs: rows.map((r) => [r.a, r.b]) };
+  return candidates.pairs;
+}
 
-  const sides = await sql<Side[]>`
-    select distinct on (pe.id) pe.id as person_id, pe.name as person,
-           ph.id, ph.name, ph.folder, ph.width, ph.height, f.x1, f.y1, f.x2, f.y2,
-           (select count(distinct photo_id) from photo.faces where person_id = pe.id)::int as photos
-    from photo.people pe
-    join photo.faces f on f.person_id = pe.id
-    join photo.photos ph on ph.id = f.photo_id
-    where pe.id in (${pair.a}, ${pair.b})
-    order by pe.id, f.frontal desc, f.score * (f.x2 - f.x1) desc`;
+export async function GET(req: Request) {
+  const voter = new URL(req.url).searchParams.get("voter");
+  if (!validVoter(voter)) return Response.json({ error: "bad voter" }, { status: 400 });
+
+  const voted = new Set(
+    (await sql<{ a: number; b: number }[]>`select a, b from photo.pair_votes where voter = ${voter}`).map((r) => `${r.a}-${r.b}`),
+  );
+  // Two tries: a cached pair may point at a group merged since → refresh the cache and pick again
+  let sides: Side[] = [];
+  for (let attempt = 0; attempt < 2 && sides.length !== 2; attempt++) {
+    if (attempt) candidates = null;
+    const open = (await candidatePairs()).filter(([a, b]) => !voted.has(`${a}-${b}`));
+    const picked = open[Math.floor(Math.random() * open.length)];
+    if (!picked) break;
+    sides = await sql<Side[]>`
+      select distinct on (pe.id) pe.id as person_id, pe.name as person,
+             ph.id, ph.name, ph.folder, ph.width, ph.height, f.x1, f.y1, f.x2, f.y2,
+             (select count(distinct photo_id) from photo.faces where person_id = pe.id)::int as photos
+      from photo.people pe
+      join photo.faces f on f.person_id = pe.id
+      join photo.photos ph on ph.id = f.photo_id
+      where pe.id in (${picked[0]}, ${picked[1]})
+      order by pe.id, f.frontal desc, f.score * (f.x2 - f.x1) desc`;
+  }
+  if (sides.length !== 2) return Response.json({ pair: null }, { headers: { "cache-control": "no-store" } });
   return Response.json({ pair: sides }, { headers: { "cache-control": "no-store" } });
 }
 
@@ -65,10 +83,12 @@ export async function POST(req: Request) {
       const [to, from] = groups.sort((x, y) => y.faces - x.faces);
       if (!to.name && from.name) await tx`update photo.people set name = ${from.name} where id = ${to.id}`;
       await mergeGroups(tx, from.id, to.id);
+      candidates = null; // group ids changed
       return "merged" as const;
     }
     if (t.no >= VOTES_NEEDED && t.no >= t.yes * 2) {
       await tx`insert into photo.pair_decisions (a, b) values (${a}, ${b}) on conflict do nothing`;
+      candidates = null;
       return "different" as const;
     }
     return "recorded" as const;
