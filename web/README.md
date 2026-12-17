@@ -29,8 +29,24 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy on Cloudflare Workers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Runs on Workers via [OpenNext](https://opennext.js.org/cloudflare). Wrangler needs Node >= 22.19 (`nvm use`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+One-time setup:
+
+```bash
+npx wrangler login
+# Supabase → Connect → "Session pooler" (port 5432). Caching off so names/claims show up immediately.
+npx wrangler hyperdrive create ywc-photo-db --caching-disabled --connection-string="postgresql://postgres.<ref>:<password>@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"
+# put the returned id into wrangler.jsonc → hyperdrive[0].id
+npx wrangler secret put ADMIN_PASSWORD
+```
+
+The custom domain (`routes` in `wrangler.jsonc`) needs the `photo21-ywc.in.th` zone active in the same Cloudflare account.
+
+```bash
+npm run preview   # build + run the Worker locally (Images binding runs in local mode: no crop)
+npm run deploy    # build + deploy
+npm run cf-typegen  # after changing bindings in wrangler.jsonc
+```

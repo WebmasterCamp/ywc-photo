@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 // Admin only: HTTP basic auth (any username, password = ADMIN_PASSWORD). Everything else is public.
-export function proxy(req: NextRequest) {
+// Kept as edge `middleware` rather than Next 16 `proxy`: proxy is Node-only, which OpenNext
+// on Cloudflare supports only experimentally.
+export function middleware(req: NextRequest) {
   const pass = process.env.ADMIN_PASSWORD;
   const header = req.headers.get("authorization") ?? "";
   let given = "";
