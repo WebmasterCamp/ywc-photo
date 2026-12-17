@@ -6,7 +6,7 @@ const display = Chonburi({ variable: "--font-display-th", subsets: ["thai", "lat
 const body = Prompt({ variable: "--font-body", subsets: ["thai", "latin"], weight: ["300", "400", "500"] });
 const serif = Playfair_Display({ variable: "--font-serif-en", subsets: ["latin"] });
 
-const description = "บันทึกการเดินทาง YWC21 — เรื่องราวที่เราเขียนด้วยกัน ผ่านภาพถ่าย · หารูปตัวเองด้วยใบหน้าหรือชื่อเล่น";
+const description = "บันทึกการเดินทาง YWC21 — เรื่องราวที่เราเขียนด้วยกัน ผ่านภาพถ่าย";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://photos.ywc.in.th"),
