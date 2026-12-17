@@ -29,8 +29,9 @@ export default async function Home() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/90 via-background/30 to-transparent" />
         <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-8">
           <Image src="/logo-compass.webp" alt="Young Webmaster Camp 21" width={488} height={319} priority className="h-24 w-auto sm:h-32" />
-          <h1 className="mt-3 max-w-2xl text-4xl leading-tight sm:text-6xl">ค้นหารูปภาพ<br />ค่าย YWC21</h1>
-          <p className="mt-4 text-subtle">
+          <h1 className="mt-3 max-w-2xl text-4xl leading-tight sm:text-6xl">บันทึกการเดินทาง<br />YWC21</h1>
+          <p className="mt-4 text-lg text-foreground/90">เรื่องราวที่เราเขียนด้วยกัน ผ่านภาพถ่าย</p>
+          <p className="mt-1 text-sm text-subtle">
             {stats.photos.toLocaleString()} รูป{stats.people ? ` · ${stats.people} คนที่ลงทะเบียนแล้ว` : ""}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
