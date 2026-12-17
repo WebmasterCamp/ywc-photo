@@ -7,6 +7,9 @@ import type { PersonCard } from "@/lib/people";
 import { LuSearch } from "react-icons/lu";
 
 const UNNAMED = "__unnamed";
+const STAFF = "__staff";
+/** Staff are named "พี่<nickname>" (campers get "<nickname> <HOUSE>"). */
+const isStaff = (name: string | null) => !!name?.startsWith("พี่");
 
 
 export function PeopleGrid({ people }: { people: PersonCard[] }) {
@@ -21,16 +24,17 @@ export function PeopleGrid({ people }: { people: PersonCard[] }) {
   }
   const houses = [...counts].sort((a, b) => a[0].localeCompare(b[0]));
   const unnamed = people.filter((p) => !p.person).length;
+  const staff = people.filter((p) => isStaff(p.person)).length;
 
   const query = q.trim().toLowerCase();
   const shown = people.filter(
     (p) =>
-      (!house || (house === UNNAMED ? !p.person : houseOf(p.person) === house)) &&
+      (!house || (house === UNNAMED ? !p.person : house === STAFF ? isStaff(p.person) : houseOf(p.person) === house)) &&
       (!query || p.person?.toLowerCase().includes(query)),
   );
 
   const chip = (value: string | null, label: string, n: number) => {
-    const logo = value && houseLogo(value);
+    const logo = value === STAFF ? "/logo-compass.webp" : value && houseLogo(value);
     return (
       <button
         key={value ?? "all"}
@@ -56,6 +60,7 @@ export function PeopleGrid({ people }: { people: PersonCard[] }) {
       <div className="mb-6 flex flex-wrap gap-2">
         {chip(null, "ทั้งหมด", people.length)}
         {houses.map(([h, n]) => chip(h, HOUSES[h], n))}
+        {staff > 0 && chip(STAFF, "พี่ Staff", staff)}
         {unnamed > 0 && chip(UNNAMED, "ยังไม่มีชื่อ", unnamed)}
       </div>
       <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5 lg:grid-cols-7">
