@@ -9,7 +9,7 @@ import { driveImage, driveView } from "@/lib/drive";
 import { DriveImg } from "./DriveImg";
 import { FaceThumb } from "./FaceThumb";
 
-type Face = { person_id: number; person: string | null; x1: number; y1: number; x2: number; y2: number };
+type Face = { person_id: number | null; person: string | null; x1: number; y1: number; x2: number; y2: number };
 
 const PANEL_W = 288;
 const spring = { type: "spring", stiffness: 320, damping: 34 } as const;
@@ -103,6 +103,8 @@ export function Lightbox({
   }, [index, photos.length, onIndex, close]);
 
   const list = faces?.id === photo.id ? faces.list : [];
+  const known = list.filter((f) => f.person_id !== null); // faces that belong to a group
+  const strangers = list.length - known.length;
   const loaded = faces?.id === photo.id;
 
   const downloadBtn = (cls: string) => (
@@ -128,7 +130,7 @@ export function Lightbox({
   const whoSwitch = (
     <button role="switch" aria-checked={panel} onClick={() => setPanel((v) => !v)} className="flex w-full items-center gap-2 text-left">
       <LuUsers className="text-gold" />
-      <span className="flex-1">ใครบ้าง{list.length ? ` (${list.length})` : ""}</span>
+      <span className="flex-1">ใครบ้าง{known.length ? ` (${known.length})` : ""}</span>
       <span className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 transition-colors ${panel ? "justify-end bg-gold" : "justify-start bg-line"}`}>
         <motion.span layout transition={spring} className="size-5 rounded-full bg-white shadow" />
       </span>
@@ -201,16 +203,21 @@ export function Lightbox({
                       className="absolute"
                       style={{ left: pct(f.x1, photo.width), top: pct(f.y1, photo.height), width: pct(f.x2 - f.x1, photo.width), height: pct(f.y2 - f.y1, photo.height) }}
                     >
-                      <Link
-                        href={`/people/${f.person_id}`}
-                        onMouseEnter={() => setHover(f.person_id)}
-                        onMouseLeave={() => setHover(null)}
-                        className={`block h-full w-full rounded-md border-2 transition-colors ${hover === f.person_id ? "border-accent" : "border-gold/80"}`}
-                      >
-                        <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded bg-black/70 px-1.5 py-0.5 text-xs whitespace-nowrap text-gold">
-                          {f.person ?? "?"}
-                        </span>
-                      </Link>
+                      {f.person_id === null ? (
+                        // detected but not identified yet
+                        <div className="h-full w-full rounded-md border-2 border-dashed border-white/35" />
+                      ) : (
+                        <Link
+                          href={`/people/${f.person_id}`}
+                          onMouseEnter={() => setHover(f.person_id)}
+                          onMouseLeave={() => setHover(null)}
+                          className={`block h-full w-full rounded-md border-2 transition-colors ${hover === f.person_id ? "border-accent" : "border-gold/80"}`}
+                        >
+                          <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded bg-black/70 px-1.5 py-0.5 text-xs whitespace-nowrap text-gold">
+                            {f.person ?? "?"}
+                          </span>
+                        </Link>
+                      )}
                     </motion.div>
                   ))}
               </AnimatePresence>
@@ -254,9 +261,9 @@ export function Lightbox({
                 transition={{ duration: 0.25 }}
                 className="-mt-1 overflow-hidden"
               >
-                {!list.length && <p className="px-2 text-sm text-subtle">{loaded ? "ยังไม่รู้ว่าใครอยู่ในรูปนี้" : "กำลังโหลด…"}</p>}
+                {!known.length && <p className="px-2 text-sm text-subtle">{loaded ? "ยังไม่รู้ว่าใครอยู่ในรูปนี้" : "กำลังโหลด…"}</p>}
                 <div className="space-y-1">
-                  {list.map((f, i) => (
+                  {known.map((f, i) => (
                     <motion.div
                       key={`${photo.id}-${i}`}
                       initial={{ opacity: 0, x: 16 }}
@@ -275,6 +282,12 @@ export function Lightbox({
                     </motion.div>
                   ))}
                 </div>
+                {strangers > 0 && (
+                  <p className="mt-2 flex items-center gap-2 px-2 text-sm text-subtle">
+                    <span className="inline-block size-4 rounded border-2 border-dashed border-white/35" />
+                    อีก {strangers} คนที่ระบบยังไม่รู้จัก
+                  </p>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
