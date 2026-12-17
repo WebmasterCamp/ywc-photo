@@ -17,7 +17,7 @@ export default async function People() {
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-subtle hover:text-gold"><LuArrowLeft /> หน้าแรก</Link>
       <h1 className="mt-4 mb-1 text-3xl">สมาชิกค่าย</h1>
       <p className="mb-6 text-subtle">
-        {people.length} คน · ใส่ชื่อแล้ว {named} · กดที่หน้าเพื่อนเพื่อดูรูปและใส่ชื่อเล่นให้ — หรือ{" "}
+        {people.length} คน · ใส่ชื่อแล้ว {named} หรือ{" "}
         <Link href="/find" className="text-gold underline">หาตัวเองด้วยเซลฟี่</Link>
       </p>
       <div className="mb-8">

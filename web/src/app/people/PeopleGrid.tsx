@@ -2,16 +2,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FaceThumb } from "@/components/FaceThumb";
+import { HOUSES, houseLogo, houseOf } from "@/lib/houses";
 import type { PersonCard } from "@/lib/people";
 import { LuSearch } from "react-icons/lu";
 
 const UNNAMED = "__unnamed";
 
-/** "วิน HIE" → "HIE". Names are saved as nickname + house, so the house is the last word. */
-const houseOf = (name: string | null) => {
-  const last = name?.trim().split(" ").at(-1);
-  return name?.includes(" ") && last && last === last.toUpperCase() ? last : null;
-};
 
 export function PeopleGrid({ people }: { people: PersonCard[] }) {
   const [q, setQ] = useState("");
@@ -33,15 +29,20 @@ export function PeopleGrid({ people }: { people: PersonCard[] }) {
       (!query || p.person?.toLowerCase().includes(query)),
   );
 
-  const chip = (value: string | null, label: string, n: number) => (
-    <button
-      key={value ?? "all"}
-      onClick={() => setHouse(value)}
-      className={`rounded-full border px-3 py-1 text-sm ${house === value ? "border-gold bg-gold text-accent-ink" : "border-line text-subtle hover:border-gold/60"}`}
-    >
-      {label} <span className="opacity-70">{n}</span>
-    </button>
-  );
+  const chip = (value: string | null, label: string, n: number) => {
+    const logo = value && houseLogo(value);
+    return (
+      <button
+        key={value ?? "all"}
+        onClick={() => setHouse(value)}
+        className={`flex items-center gap-1.5 rounded-full border py-1 pr-3 text-sm ${logo ? "pl-1" : "pl-3"} ${house === value ? "border-gold bg-gold text-accent-ink" : "border-line text-subtle hover:border-gold/60"}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {logo && <img src={logo} alt="" className="size-6 object-contain" />}
+        {label} <span className="opacity-70">{n}</span>
+      </button>
+    );
+  };
 
   return (
     <>
@@ -54,7 +55,7 @@ export function PeopleGrid({ people }: { people: PersonCard[] }) {
       </div>
       <div className="mb-6 flex flex-wrap gap-2">
         {chip(null, "ทั้งหมด", people.length)}
-        {houses.map(([h, n]) => chip(h, `บ้าน ${h}`, n))}
+        {houses.map(([h, n]) => chip(h, HOUSES[h], n))}
         {unnamed > 0 && chip(UNNAMED, "ยังไม่มีชื่อ", unnamed)}
       </div>
       <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5 lg:grid-cols-7">

@@ -52,7 +52,7 @@ export async function GET(req: Request) {
       join photo.faces f on f.person_id = pe.id
       join photo.photos ph on ph.id = f.photo_id
       where pe.id in (${picked[0]}, ${picked[1]})
-      order by pe.id, f.frontal desc, f.score * (f.x2 - f.x1) desc`;
+      order by pe.id, f.id = pe.cover_face_id desc, f.frontal desc, f.score * (f.x2 - f.x1) desc`;
   }
   if (sides.length !== 2) return Response.json({ pair: null }, { headers: { "cache-control": "no-store" } });
   return Response.json({ pair: sides }, { headers: { "cache-control": "no-store" } });

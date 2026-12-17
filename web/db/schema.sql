@@ -76,3 +76,7 @@ create index pair_decisions_b_idx on photo.pair_decisions (b);
 
 alter table photo.pair_votes     enable row level security;
 alter table photo.pair_decisions enable row level security;
+
+-- Profile picture chosen by visitors (null = pick the clearest face automatically).
+alter table photo.people add column cover_face_id bigint references photo.faces (id) on delete set null;
+create index people_cover_face_id_idx on photo.people (cover_face_id);
