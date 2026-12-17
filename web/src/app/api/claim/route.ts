@@ -1,3 +1,4 @@
+import { invalidate } from "@/lib/cache";
 import { sql, toVector } from "@/lib/db";
 import { applyName, composeName } from "@/lib/names";
 
@@ -34,5 +35,6 @@ export async function POST(req: Request) {
     return { status: "applied" as const, personId: p.id };
   });
 
+  invalidate();
   return Response.json(result);
 }

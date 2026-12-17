@@ -1,7 +1,8 @@
+import { guarded } from "@/lib/cache";
 import { sql, toVector, type PhotoRow } from "@/lib/db";
 
 // Selfie embedding in → photos containing a matching face out. The selfie itself never reaches the server.
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const vec = toVector(body.embedding);
   if (!vec) return Response.json({ error: "bad embedding" }, { status: 400 });
@@ -17,4 +18,4 @@ export async function POST(req: Request) {
     order by sim desc
     limit 300`;
   return Response.json({ photos });
-}
+});

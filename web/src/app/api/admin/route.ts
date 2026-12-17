@@ -1,3 +1,4 @@
+import { invalidate } from "@/lib/cache";
 import { sql } from "@/lib/db";
 import { mergeGroups } from "@/lib/names";
 
@@ -33,5 +34,6 @@ export async function POST(req: Request) {
     default:
       return Response.json({ error: "bad action" }, { status: 400 });
   }
+  invalidate();
   return Response.json({ ok: true });
 }

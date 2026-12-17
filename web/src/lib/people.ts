@@ -1,4 +1,5 @@
 import "server-only";
+import { cached } from "./cache";
 import { sql, type FaceBox, type PhotoRow } from "./db";
 
 export type PersonCard = FaceBox & { person_id: number; person: string | null; photos: number };
@@ -6,6 +7,10 @@ export type PersonFace = FaceBox & { face_id: number };
 
 /** One card per name (groups sharing a name are merged), plus one per unnamed group. Cover = chosen face, else the clearest. */
 export function listPeople() {
+  return cached("people:list", 30_000, () => queryPeople());
+}
+
+function queryPeople() {
   return sql<PersonCard[]>`
     with keyed as (
       select f.photo_id, f.person_id, f.score, f.frontal, f.x1, f.y1, f.x2, f.y2, pe.name,
@@ -27,7 +32,11 @@ export function listPeople() {
 }
 
 /** A group plus every other group that shares its name, with its cover and the faces to choose a new cover from. */
-export async function getPerson(id: number) {
+export function getPerson(id: number) {
+  return cached(`people:${id}`, 30_000, () => queryPerson(id));
+}
+
+async function queryPerson(id: number) {
   const [person] = await sql<{ id: number; name: string | null }[]>`select id, name from photo.people where id = ${id}`;
   if (!person) return null;
   // this group + groups that share its name

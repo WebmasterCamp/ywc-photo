@@ -5,7 +5,13 @@ import postgres from "postgres";
 // Dashboard strings may carry Prisma's ?pgbouncer=true, which postgres.js would send to the server.
 const url = (process.env.DATABASE_URL ?? "").replace(/[?&]pgbouncer=true/, "");
 const globalForDb = globalThis as unknown as { sql?: postgres.Sql };
-export const sql = globalForDb.sql ?? postgres(url, { prepare: false, max: 3 });
+export const sql = globalForDb.sql ?? postgres(url, {
+      prepare: false,
+      max: 3,
+      connect_timeout: 8, // seconds: fail fast instead of hanging a request
+      idle_timeout: 20, // drop sockets before the pooler / Hyperdrive kills them silently
+      max_lifetime: 60 * 5,
+    });
 if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
 
 /** Validates a 512-d embedding from the client and formats it as a pgvector literal. */

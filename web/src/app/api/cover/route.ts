@@ -1,3 +1,4 @@
+import { invalidate } from "@/lib/cache";
 import { sql } from "@/lib/db";
 
 // Pick a person's profile picture: any face of that group (or of a group sharing its name).
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
       where id = ${face.owner} or (${face.name}::text is not null and lower(name) = lower(${face.name}))`;
     return true;
   });
+  invalidate();
   if (!ok) return Response.json({ error: "รูปนี้ไม่ใช่ของคนนี้" }, { status: 400 });
   return Response.json({ ok: true });
 }
