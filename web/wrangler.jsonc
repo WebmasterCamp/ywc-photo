@@ -3,23 +3,37 @@
 	"name": "ywc-photo",
 	"main": ".open-next/worker.js",
 	"compatibility_date": "2026-12-01",
-	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
 	"assets": {
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
 	},
 	// Supabase is in eu-west-1: run the Worker next to it instead of next to the visitor,
 	// so pages that make several queries don't pay the Thailand <-> Ireland round trip each time.
-	"placement": { "mode": "smart" },
-	"routes": [{ "pattern": "photo21-ywc.in.th", "custom_domain": true }],
+	"placement": {
+		"mode": "smart"
+	},
+	"routes": [
+		{
+			"pattern": "photo21-ywc.in.th",
+			"custom_domain": true
+		}
+	],
 	"hyperdrive": [
 		{
 			// npx wrangler hyperdrive create ywc-photo-db --caching-disabled --connection-string="<Supabase session pooler, port 5432>"
 			"binding": "HYPERDRIVE",
-			"id": "<HYPERDRIVE_ID>"
+			"id": "9ce9d8c6ec8d41d195119e2710cf20a9"
 		}
 	],
 	// Face crops (/api/face) and next/image
-	"images": { "binding": "IMAGES" },
-	"observability": { "enabled": true }
+	"images": {
+		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": true
+	}
 }
