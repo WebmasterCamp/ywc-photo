@@ -3,20 +3,24 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { DriveImg } from "@/components/DriveImg";
 import { MemberDock } from "@/components/MemberDock";
+import { PairCard } from "@/components/PairCard";
 import { PairQuiz } from "@/components/PairQuiz";
 import { sql, type PhotoRow } from "@/lib/db";
-import { listPeople } from "@/lib/people";
+import { cardsByName, listPeople, topPairs } from "@/lib/people";
 import { LuChevronRight, LuImages, LuScanFace, LuUsers } from "react-icons/lu";
 
 export default async function Home() {
   await connection();
-  const [[hero], [stats], people] = await Promise.all([
+  const [[hero], [stats], people, pairs] = await Promise.all([
     sql<PhotoRow[]>`select id, name, folder, width, height from photo.photos where width > height order by random() limit 1`,
     sql<{ photos: number; people: number }[]>`
       select (select count(*) from photo.photos)::int as photos,
              (select count(distinct lower(name)) from photo.people where name is not null)::int as people`,
     listPeople(),
+    topPairs(20),
   ]);
+  const byName = cardsByName(people);
+  const duos = pairs.filter((p) => byName.has(p.a) && byName.has(p.b)).slice(0, 10);
 
   return (
     <>
@@ -54,6 +58,16 @@ export default async function Home() {
         {people.length > 0 && (
           <Row title="สมาชิกค่าย" href="/people">
             <MemberDock people={people.slice(0, 30)} />
+          </Row>
+        )}
+
+        {duos.length > 0 && (
+          <Row title="คู่ซี้ประจำค่าย" href="/duo">
+            {duos.map((d, i) => (
+              <div key={d.a + d.b} className="w-72 shrink-0 snap-start">
+                <PairCard a={byName.get(d.a)!} b={byName.get(d.b)!} photos={d.photos} rank={i + 1} />
+              </div>
+            ))}
           </Row>
         )}
 

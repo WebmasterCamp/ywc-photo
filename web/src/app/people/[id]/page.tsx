@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PhotoGrid } from "@/components/PhotoGrid";
 import { houseLogo, houseOf, HOUSES } from "@/lib/houses";
-import { getPerson } from "@/lib/people";
+import { FaceThumb } from "@/components/FaceThumb";
+import { cardsByName, friendsOf, getPerson, listPeople } from "@/lib/people";
 import { CoverPicker } from "./CoverPicker";
 import { NameForm } from "./NameForm";
 import { LuArrowLeft } from "react-icons/lu";
@@ -13,6 +14,10 @@ export default async function Person({ params }: PageProps<"/people/[id]">) {
   const id = Number((await params).id);
   const person = Number.isInteger(id) ? await getPerson(id) : null;
   if (!person) notFound();
+  const [people, friends] = person.name ? await Promise.all([listPeople(), friendsOf(person.name)]) : [[], []];
+  const byName = cardsByName(people);
+  const me = byName.get(person.name?.toLowerCase() ?? "")?.person_id ?? person.id; // the id /find knows this name by
+  const buddies = friends.flatMap((f) => (byName.has(f.key) ? [{ ...byName.get(f.key)!, together: f.photos }] : []));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
@@ -39,6 +44,26 @@ export default async function Person({ params }: PageProps<"/people/[id]">) {
           </div>
         </div>
       </div>
+      {buddies.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-xl">ถ่ายรูปด้วยกันบ่อยสุด</h2>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-8 sm:px-8">
+            {buddies.map((b) => (
+              <Link
+                key={b.person_id}
+                href={`/find?with=${me},${b.person_id}`}
+                className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-card py-1 pr-4 pl-1 transition hover:border-gold/60"
+              >
+                <FaceThumb face={b} size={40} />
+                <span className="leading-tight">
+                  <span className="block text-sm">{b.person}</span>
+                  <span className="block text-xs text-subtle">{b.together} รูป</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <PhotoGrid photos={person.photos} />
     </div>
   );

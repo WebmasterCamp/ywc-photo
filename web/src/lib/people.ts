@@ -52,3 +52,40 @@ export async function getPerson(id: number) {
   ]);
   return { ...person, photos, cover: faces[0] as PersonFace | undefined, faces };
 }
+
+export type Pair = { a: string; b: string; photos: number };
+
+/** Named people (by lowercased name) who appear in the most photos together. */
+export function topPairs(limit = 100) {
+  return sql<Pair[]>`
+    with named as (
+      select distinct f.photo_id, lower(pe.name) as key
+      from photo.faces f join photo.people pe on pe.id = f.person_id
+      where pe.name is not null
+    )
+    select a.key as a, b.key as b, count(*)::int as photos
+    from named a join named b on a.photo_id = b.photo_id and a.key < b.key
+    group by 1, 2
+    order by photos desc, 1, 2
+    limit ${limit}`;
+}
+
+/** Who shares the most photos with this name. */
+export function friendsOf(name: string, limit = 8) {
+  return sql<{ key: string; photos: number }[]>`
+    with named as (
+      select distinct f.photo_id, lower(pe.name) as key
+      from photo.faces f join photo.people pe on pe.id = f.person_id
+      where pe.name is not null
+    )
+    select b.key, count(*)::int as photos
+    from named a join named b on a.photo_id = b.photo_id and b.key <> a.key
+    where a.key = lower(${name})
+    group by 1
+    order by photos desc, 1
+    limit ${limit}`;
+}
+
+/** Look up a listPeople() card by the lowercased name used in topPairs / friendsOf. */
+export const cardsByName = (people: PersonCard[]) =>
+  new Map(people.filter((p) => p.person).map((p) => [p.person!.toLowerCase(), p]));
