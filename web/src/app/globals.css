@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* YWC21 navy + gold, matching the camp site */
+:root {
+  color-scheme: dark;
+  --background: #1c2650;
+  --foreground: #f1ead6;
+  --card: #222d5a;
+  --muted: #2a3566;
+  --line: #36427a;
+  --subtle: #b4b8cc;
+  --gold: #e8d49a;
+  --accent: #ecd592;
+  --accent-ink: #1c2650;
+  --paper: #e6d0a1;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-subtle: var(--subtle);
+  --color-gold: var(--gold);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-paper: var(--paper);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display-th);
+  --font-serif: var(--font-serif-en);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Unlayered → wins over Tailwind utilities like font-bold (Chonburi has one weight) */
+h1,
+h2 {
+  font-family: var(--font-display-th);
+  color: var(--gold);
+  font-weight: 400;
+  letter-spacing: 0;
+}
