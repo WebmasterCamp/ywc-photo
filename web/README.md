@@ -43,7 +43,7 @@ npx wrangler hyperdrive create ywc-photo-db --caching-disabled --connection-stri
 npx wrangler secret put ADMIN_PASSWORD
 ```
 
-The custom domain (`routes` in `wrangler.jsonc`) needs the `photo21-ywc.in.th` zone active in the same Cloudflare account.
+The custom domain (`routes` in `wrangler.jsonc`) needs the `ywc.in.th` zone in the same Cloudflare account (Young Webmaster Camp).
 
 ```bash
 npm run preview   # build + run the Worker locally (Images binding runs in local mode: no crop)
