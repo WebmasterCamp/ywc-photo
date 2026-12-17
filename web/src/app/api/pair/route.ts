@@ -1,3 +1,4 @@
+import { guarded, invalidate } from "@/lib/cache";
 import { sql, type FaceBox } from "@/lib/db";
 import { mergeGroups } from "@/lib/names";
 
@@ -30,7 +31,7 @@ async function candidatePairs() {
   return candidates.pairs;
 }
 
-export async function GET(req: Request) {
+export const GET = guarded(async (req: Request) => {
   const voter = new URL(req.url).searchParams.get("voter");
   if (!validVoter(voter)) return Response.json({ error: "bad voter" }, { status: 400 });
 
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
   }
   if (sides.length !== 2) return Response.json({ pair: null }, { headers: { "cache-control": "no-store" } });
   return Response.json({ pair: sides }, { headers: { "cache-control": "no-store" } });
-}
+});
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
@@ -93,5 +94,6 @@ export async function POST(req: Request) {
     }
     return "recorded" as const;
   });
+  if (result === "merged") invalidate();
   return Response.json({ result });
 }

@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { cached, guarded } from "@/lib/cache";
 import { sql } from "@/lib/db";
 import { driveFallback, driveImage } from "@/lib/drive";
 
@@ -6,7 +7,7 @@ import { driveFallback, driveImage } from "@/lib/drive";
 // so it's content-addressed and stays correct even after Colab re-exports.
 const OUT = 192;
 
-export async function GET(req: Request) {
+export const GET = guarded(async (req: Request) => {
   const q = new URL(req.url).searchParams;
   const id = q.get("p") ?? "";
   const width = Number(q.get("w"));
@@ -15,7 +16,8 @@ export async function GET(req: Request) {
     return new Response("bad request", { status: 400 });
   }
   // Only crop photos that belong to the camp (stops this being an open Drive proxy)
-  const [known] = await sql`select 1 from photo.photos where id = ${id}`;
+  // (answer remembered in memory: it is the same query on every one of the thousands of crops)
+  const known = await cached(`photo:${id}`, 10 * 60_000, async () => (await sql`select 1 from photo.photos where id = ${id}`).length > 0);
   if (!known) return new Response("not found", { status: 404 });
 
   let res = await fetch(driveImage(id, width));
@@ -37,4 +39,4 @@ export async function GET(req: Request) {
   return new Response(new Uint8Array(out), {
     headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable" },
   });
-}
+});
